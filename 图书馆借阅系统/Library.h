@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <vector>
 #include <iostream>
 
 class Resource;
@@ -7,8 +8,9 @@ class Resource;
 /*
  * Library.h —— 图书馆类（组合关系：图书馆包含一批资源）
  *
- * 实验四阶段还用“固定大小的对象指针数组”来存资源，
- * 数组容量是 MAX_COUNT；等实验五再换成 vector。
+ * 实验五：把原来固定大小的对象指针数组换成 vector<Resource*>。
+ * 好处是容量自动增长，增加、删除元素都比手写数组移位方便，
+ * 也不会再出现“超过 50 本存不下”的问题。
  */
 class Library
 {
@@ -20,7 +22,7 @@ public:
     Library& operator=(const Library&) = delete;
 
     const std::string& getName() const { return name; }
-    int getCount() const { return count; }
+    int getCount() const { return static_cast<int>(items.size()); }
 
     bool addResource(Resource* resource);
     Resource* findResource(const std::string& id) const;
@@ -31,8 +33,6 @@ public:
     bool returnResource(const std::string& id, std::string& message);
 
 private:
-    static const int MAX_COUNT = 50;
-    Resource* items[MAX_COUNT];
-    int count;
+    std::vector<Resource*> items;   // 全部资源（基类指针，体现多态）
     std::string name;
 };
