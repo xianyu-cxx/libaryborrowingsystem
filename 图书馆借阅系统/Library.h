@@ -6,16 +6,16 @@
 class Resource;
 
 /*
- * Library.h —— 图书馆类（组合关系：图书馆包含一批资源）
+ * Library.h —— 图书馆类（组合 + vector + 文件存取）
  *
- * 实验五：把原来固定大小的对象指针数组换成 vector<Resource*>。
- * 好处是容量自动增长，增加、删除元素都比手写数组移位方便，
- * 也不会再出现“超过 50 本存不下”的问题。
+ * 实验五：用 vector<Resource*> 管理资源；
+ * 实验六：saveAll / loadAll 把资源保存到 data\resources.txt。
  */
 class Library
 {
 public:
-    explicit Library(const std::string& name = "星辰图书馆");
+    explicit Library(const std::string& name = "星辰图书馆",
+                     const std::string& dataDir = "data");
     ~Library();
 
     Library(const Library&) = delete;
@@ -32,7 +32,15 @@ public:
     bool borrowResource(const std::string& id, const std::string& borrower, std::string& message);
     bool returnResource(const std::string& id, std::string& message);
 
+    // 实验六：整表写入 / 读入
+    bool saveAll() const;
+    bool loadAll();
+
+    void seedDemoData();   // 第一次运行时写入示例资源
+
 private:
-    std::vector<Resource*> items;   // 全部资源（基类指针，体现多态）
+    std::string fileName(const std::string& base) const;
+    std::vector<Resource*> items;
     std::string name;
+    std::string dataDir;
 };

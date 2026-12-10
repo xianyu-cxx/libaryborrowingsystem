@@ -3,14 +3,7 @@
 #include <iostream>
 
 /*
- * Resource.h —— 图书资源基类（实验四：多态与虚函数）
- *
- * 图书馆里的资源有三种：一般图书、杂志、电子资源。
- * 它们有共同的数据（编号、名称、馆藏量），于是抽象出一个基类。
- *
- * 基类里的 getType / showInfo / getBorrowDays 都声明为纯虚函数（= 0），
- * 基类自己不知道具体怎么显示、能借多少天，必须由子类重写。
- * 这样 Resource 就成了“抽象类”，只能当接口用，不能直接 new。
+ * Resource.h —— 图书资源基类（实验四：多态；实验六：增加文件存取接口）
  */
 class Resource
 {
@@ -18,8 +11,6 @@ public:
     Resource();
     Resource(const std::string& id, const std::string& name,
              const std::string& code, int totalNum);
-
-    // 基类析构必须是虚函数，否则 delete 基类指针时子类析构不会被调用
     virtual ~Resource();
 
     const std::string& getId() const { return id; }
@@ -38,18 +29,23 @@ public:
     bool giveBackOne();
     bool isAvailable() const { return availNum > 0; }
 
-    // 三个纯虚函数：子类必须给出自己的实现
     virtual std::string getType() const = 0;
     virtual void showInfo(std::ostream& os) const = 0;
     virtual int getBorrowDays() const = 0;
 
+    // 实验六：把对象转成一行文本，供文件保存
+    virtual std::string serialize() const = 0;
+    // 实验六：按类型字段创建对应的子类对象
+    static Resource* createFromLine(const std::string& line);
+
+    static constexpr char SEP = '|';
+
 protected:
-    std::string id;       // 资源编号
-    std::string name;     // 名称
-    std::string code;     // ISBN / ISSN / 访问链接
-    int totalNum;         // 馆藏总量
-    int availNum;         // 可借数量
+    std::string id;
+    std::string name;
+    std::string code;
+    int totalNum;
+    int availNum;
 };
 
-// 输出运算符重载：内部调用虚函数 showInfo，体现多态
 std::ostream& operator<<(std::ostream& os, const Resource& resource);

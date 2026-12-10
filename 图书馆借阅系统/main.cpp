@@ -12,13 +12,13 @@ using std::cout;
 using std::string;
 
 /*
- * main.cpp —— 实验四：图书资源管理（多态版）
+ * main.cpp —— 实验六：在实验五的基础上增加文件存取
  *
- * 菜单：显示 / 添加 / 删除 / 增加数量 / 减少数量 / 借阅 / 归还
- * 所有资源在 Library 里统一用 Resource* 保存，显示时靠虚函数输出各自格式。
+ * 启动时先 loadAll() 读 data\resources.txt；
+ * 文件不存在就写入示例数据；
+ * 每次增删改之后和退出时都保存，关掉程序再打开数据还在。
  */
 
-// 读入一个整数并检查范围，输入不对就重新问
 int readInt(const string& prompt, int low, int high)
 {
     while (true)
@@ -106,13 +106,14 @@ void addResourceUI(Library& library)
 
     if (library.addResource(resource))
     {
-        cout << "\n添加成功！\n";
+        library.saveAll();
+        cout << "\n添加成功，已写入文件！\n";
         cout << *resource;
     }
     else
     {
         delete resource;
-        cout << "\n添加失败（编号重复或馆藏已满）。\n";
+        cout << "\n添加失败（编号重复）。\n";
     }
 }
 
@@ -145,21 +146,25 @@ void changeCountUI(Library& library, bool increase)
         cout << "  减少失败：可借数量不足。\n";
     }
 
+    library.saveAll();
     cout << *resource;
 }
 
 int main()
 {
-    Library library("星辰图书馆");
+    Library library("星辰图书馆", "data");
 
-    // 预置三种资源，方便直接演示
-    library.addResource(new Book("B001", "C++程序设计（第4版）", "9787302590625", 5,
-                                 "郑莉", "清华大学出版社", 59.80, 420));
-    library.addResource(new Magazine("M001", "读者（2026年第20期）", "CN62-1118/Z", 3,
-                                    "2026-10", "甘肃人民出版社"));
-    library.addResource(new EResource("E001", "C++ Primer 中文版（电子版）",
-                                      "https://library.example.com/ebook/cpp-primer", 10,
-                                      "2028-12", "PDF"));
+    // 启动：有文件就读，没有就写示例数据
+    if (library.loadAll())
+    {
+        cout << "已从 data\\resources.txt 读取 " << library.getCount() << " 种资源。\n";
+    }
+    else
+    {
+        cout << "没有找到数据文件，正在创建示例数据...\n";
+        library.seedDemoData();
+        library.saveAll();
+    }
 
     while (true)
     {
@@ -167,12 +172,13 @@ int main()
         cout << "   1. 显示全部资源      2. 添加资源\n"
              << "   3. 删除资源          4. 增加资源数量\n"
              << "   5. 减少资源数量      6. 借阅资源\n"
-             << "   7. 归还资源          0. 退出\n";
+             << "   7. 归还资源          0. 保存并退出\n";
 
         int choice = readInt("请选择：", 0, 7);
         if (choice == 0)
         {
-            cout << "\n感谢使用，再见！\n";
+            library.saveAll();
+            cout << "\n数据已保存，感谢使用，再见！\n";
             break;
         }
 
@@ -190,9 +196,14 @@ int main()
             string id = readText("请输入资源编号：");
             string message;
             if (library.removeResource(id, message))
+            {
+                library.saveAll();
                 cout << "\n" << message << "\n";
+            }
             else
+            {
                 cout << "\n删除失败：" << message << "\n";
+            }
             break;
         }
         case 4:
@@ -208,9 +219,14 @@ int main()
             string who = readText("借阅人姓名：");
             string message;
             if (library.borrowResource(id, who, message))
+            {
+                library.saveAll();
                 cout << "\n" << message << "\n";
+            }
             else
+            {
                 cout << "\n借阅失败：" << message << "\n";
+            }
             break;
         }
         case 7:
@@ -219,9 +235,14 @@ int main()
             string id = readText("资源编号：");
             string message;
             if (library.returnResource(id, message))
+            {
+                library.saveAll();
                 cout << "\n" << message << "\n";
+            }
             else
+            {
                 cout << "\n归还失败：" << message << "\n";
+            }
             break;
         }
         default:

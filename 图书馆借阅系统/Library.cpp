@@ -1,20 +1,29 @@
 #include "Library.h"
 #include "Resource.h"
+#include "Book.h"
+#include "Magazine.h"
+#include "EResource.h"
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 
-Library::Library(const std::string& name)
-    : name(name)
+Library::Library(const std::string& name, const std::string& dataDir)
+    : name(name), dataDir(dataDir)
 {
 }
 
 Library::~Library()
 {
-    // delete 的是基类指针，靠虚析构才能把子类对象完整释放
     for (Resource* resource : items)
         delete resource;
     items.clear();
+}
+
+std::string Library::fileName(const std::string& base) const
+{
+    return dataDir + "/" + base;
 }
 
 bool Library::addResource(Resource* resource)
@@ -24,7 +33,7 @@ bool Library::addResource(Resource* resource)
     if (findResource(resource->getId()) != nullptr)
         return false;
 
-    items.push_back(resource);   // 放到 vector 末尾，容量自动增长
+    items.push_back(resource);
     return true;
 }
 
@@ -47,7 +56,6 @@ bool Library::removeResource(const std::string& id, std::string& message)
         return false;
     }
 
-    // remove 把要删的元素挪到末尾并返回新末尾，erase 再真正删除
     items.erase(std::remove(items.begin(), items.end(), target), items.end());
     delete target;
 
@@ -68,7 +76,6 @@ void Library::showAll() const
     for (const Resource* resource : items)
     {
         std::cout << "  <" << index++ << "> ";
-        // *resource 是基类引用，operator<< 内部调用虚函数 showInfo
         std::cout << *resource;
         std::cout << "\n";
     }
@@ -113,4 +120,65 @@ bool Library::returnResource(const std::string& id, std::string& message)
     message = "归还成功！《" + resource->getName() + "》现在可借 "
               + std::to_string(resource->getAvailNum()) + " 份。";
     return true;
+}
+
+// ================= 实验六：文件存取 =================
+
+bool Library::saveAll() const
+{
+    std::error_code error;
+    std::filesystem::create_directories(dataDir, error);   // 目录不存在就建
+
+    std::ofstream out(fileName("resources.txt"));
+    if (!out)
+        return false;
+
+    for (const Resource* resource : items)
+        out << resource->serialize() << "\n";   // 每个对象一行，由子类决定内容
+
+    return true;
+}
+
+bool Library::loadAll()
+{
+    std::ifstream in(fileName("resources.txt"));
+    if (!in)
+        return false;      // 文件不存在，交给调用者写示例数据
+
+    for (Resource* resource : items)
+        delete resource;
+    items.clear();
+
+    std::string line;
+    while (std::getline(in, line))
+    {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if (line.empty())
+            continue;
+
+        Resource* resource = Resource::createFromLine(line);
+        if (resource == nullptr)
+            continue;
+
+        if (findResource(resource->getId()) != nullptr)
+            delete resource;          // 编号重复，丢弃
+        else
+            items.push_back(resource);
+    }
+
+    return true;
+}
+
+void Library::seedDemoData()
+{
+    addResource(new Book("B001", "C++程序设计（第4版）", "9787302590625", 5,
+                         "郑莉", "清华大学出版社", 59.80, 420));
+    addResource(new Book("B002", "算法导论（原书第3版）", "9787111407010", 3,
+                         "Thomas H. Cormen", "机械工业出版社", 128.00, 780));
+    addResource(new Magazine("M001", "读者（2026年第20期）", "CN62-1118/Z", 3,
+                             "2026-10", "甘肃人民出版社"));
+    addResource(new EResource("E001", "C++ Primer 中文版（电子版）",
+                              "https://library.example.com/ebook/cpp-primer", 10,
+                              "2028-12", "PDF"));
 }
