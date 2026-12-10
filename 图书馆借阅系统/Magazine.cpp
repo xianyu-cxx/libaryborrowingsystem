@@ -1,4 +1,5 @@
 #include "Magazine.h"
+#include "TextUtil.h"
 
 #include <sstream>
 

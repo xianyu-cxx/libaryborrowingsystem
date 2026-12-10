@@ -1,0 +1,201 @@
+﻿============================================================
+ 图书馆借阅管理系统 —— 答辩准备（速查 + 问答 + 代码对照）
+============================================================
+
+【0】上台前速查
+------------------------------------------------------------
+解决方案：图书馆借阅系统.slnx    （VS 2026，x64 / Debug，F5）
+管理员：  admin       / admin123
+学  生：  20230001    / 123456      （20230002 同密码）
+教  师：  T0001       / 123456
+数据目录：data\（删掉会自动重建示例数据；里面自带一条逾期记录）
+源码编码：GBK（中文 Windows 控制台不乱码，别随便转 UTF-8）
+演示顺序：管理员登录 → 查看全部资源 → 逾期列表 → 读者登录
+          → 借书 → 还书（看罚款）→ 退出重进（看数据还在）
+
+【1】每个实验的代码在哪
+------------------------------------------------------------
+■ 实验一　类与对象
+  类的定义与访问控制 ...... Resource.h:70-75（protected）
+                            Book.h:40-44（private）
+  默认构造函数 ............ Book.cpp:6
+  重载构造函数 ............ Book.cpp:11 / Book.cpp:19（新建 / 读文件两套）
+  析构函数 ................ Resource.h:28（virtual ~Resource）
+                            Library.cpp:24（~Library 释放全部对象）
+  合法性验证 .............. Date.cpp:41（isValid：闰年、大小月）
+                            TextUtil.h（toInt / toDouble 转失败给默认值）
+  多文件组织 .............. 12 个 .h + 11 个 .cpp
+
+■ 实验二　组合、依赖
+  组合（成员对象） ........ Library.h:80-82
+                            vector<Resource*> / vector<Reader*> / vector<BorrowRecord>
+  组合（生命周期） ........ Library.cpp:24 → clearAll() → delete（34、38 行）
+  依赖（参数是另一个类） .. Library.h:43 addResource(Resource*)
+                            Library.h:50 addReader(Reader*)
+                            Library.h:76 printRecord(const BorrowRecord&, const Date&)
+  依赖（方法里拿到对象） .. Library.cpp:220 borrowResource
+                            内部 findReader / findResource，改双方状态
+  值传递 vs 地址传递 ...... printRecord 用 const 引用（不拷贝、不改）
+                            借还用指针改原对象
+
+■ 实验三　继承与派生
+  继承声明 ................ Book.h:10  class Book : public Resource
+                            Magazine.h:10 / EResource.h:12
+                            Student.h:10 / Teacher.h:10 : public Reader
+  派生类调基类构造 ........ Book.cpp:14   : Resource(id, name, isbn, totalNum)
+                            Student.cpp:12 : Reader(id, name, dept, pwd, maxBorrow)
+  派生类新增成员 .......... Book.h:40-44（作者/出版社/定价/页数）
+                            Student.h:30（专业）  Teacher.h:30（职称）
+  复用基类实现 ............ Student.cpp:45  Reader::showInfo(os) 后再补专业
+
+■ 实验四　多态与虚函数
+  纯虚函数 / 抽象类 ....... Resource.h:60-65
+                            Reader.h:45-49
+  虚析构 .................. Resource.h:28 / Reader.h:22
+                            Library.cpp:34、38 用基类指针 delete
+  子类重写 ................ Book.h:35-38 / Magazine.h:27-30 / EResource.h:29-32
+                            Student.h:24-28 / Teacher.h:24-28
+  基类指针调虚函数 ........ Library.cpp:120-124（遍历 vector<Resource*> 输出）
+                            Library.cpp:257（reader->getBorrowDays() → 30/60 天）
+                            Library.cpp:299（reader->getFinePerDay() → 0.2/0.1 元）
+  运算符重载 .............. Resource.h:79 + Resource.cpp:102（operator<<）
+                            Date.cpp:99 / 104（operator- / operator+）
+
+■ 实验五　模板与 vector
+  #include <vector> ........ Library.h:3
+  三个成员 ................ Library.h:80-82
+  增加 .................... Library.cpp:55（push_back） 141（push_back）
+                            Library.cpp:261（emplace_back，借书建记录）
+  删除 .................... Library.cpp:104 / 170（remove + erase）
+  清空 .................... Library.cpp:35 / 39 / 41（clear）
+  遍历与数量 .............. Library.cpp:120（range-for）
+                            Library.cpp:112 / 186 / 348（size）
+  vector 当返回值 ......... Library.h:45 searchResources；main.cpp:399 接住
+
+■ 实验六　输入输出流
+  保存 .................... Library.cpp:445 saveAll()（三个 ofstream）
+  读取 .................... Library.cpp:480 loadAll()（ifstream + getline）
+  对象转文本 .............. 各子类 serialize()：Book.cpp:50、BorrowRecord.cpp:62
+  文本转对象 .............. Resource.cpp:68 createFromLine（类型标签 + 工厂）
+                            Reader.cpp:65
+  目录自动创建 ............ saveAll 里 std::filesystem::create_directories("data")
+  启动读 / 退出写 ......... main.cpp 的 main()
+
+■ 答辩（设计报告 2）
+  登录 / 注册 ............. main.cpp：adminLogin / readerLogin / registerReader
+  借书 .................... Library.cpp:220
+  还书 + 罚款 ............. Library.cpp:267（罚款在 299 行）
+  逾期列表 ................ Library.cpp:364
+  数据统计 ................ Library.cpp:402
+  首次示例数据 ............ Library.cpp:553 seedDemoData()
+
+【2】可能被问到的问题（按重要程度）
+------------------------------------------------------------
+Q1 介绍一下你的系统？
+  控制台版图书馆借阅管理系统。分三层：main.cpp 界面层、
+  Library 业务层（资源表/借阅人表/借阅记录表，借还、统计、存盘）、
+  Resource 与 Reader 两套继承体系的数据层。启动读 data\*.txt，退出写回。
+
+Q2 你的项目怎么体现这些实验的知识点？
+  实验一：类与封装；实验二：Library 组合三张表 + 借还的依赖；
+  实验三：两条继承链；实验四：纯虚函数 + 基类指针 + 虚析构；
+  实验五：vector 三张表；实验六：serialize + 工厂 + fstream。
+  最终合成一个系统，不是六个独立程序。
+
+Q3 访问控制的好处？封装是什么？
+  数据藏起来，只暴露必要接口。availNum 是 protected，外面只能通过
+  borrowOne()/giveBackOne() 改，保证可借数不会被随便改乱。
+  封装 = 数据 + 操作数据的函数打包在类里，对外只留公开接口。
+
+Q4 对象什么时候产生、什么时候消亡？
+  栈对象进作用域构造、出作用域析构；new 的对象在 delete 时析构。
+  资源对象是 Library 里 new 的，由 ~Library() → clearAll() 统一 delete。
+
+Q5 组合类构造函数怎么调用的？
+  先基类子对象，再按声明顺序构造成员对象，最后执行函数体；
+  析构顺序相反。可现场在 Library 构造/析构打断点看。
+
+Q6 值传递和地址传递的区别？
+  值传递是拷贝，改副本；传指针/引用改原对象。借书要让书和人的状态
+  真正变化，必须用地址。printRecord 用 const 引用，避免拷贝又不修改。
+
+Q7 类型兼容规则和同名隐藏？
+  派生类对象能当基类对象用（Book* → Resource*），反过来不行；
+  基类指针只能调基类声明过的成员。同名隐藏是派生类同名函数会藏住
+  基类所有重载；本项目 showInfo 是虚函数覆盖，不是隐藏。
+
+Q8 为什么抽象类能统一接口？
+  基类只规定"必须有 showInfo / getBorrowDays"，Library 只依赖
+  Resource 这个抽象。新增一种资源只要写子类，Library 一行不用改
+  —— 依赖倒置、开闭原则。
+
+Q9 为什么必须用基类指针/引用调虚函数？
+  虚函数按对象真实类型决定调用哪个版本。用对象本身会发生切片，
+  派生类部分被切掉；用指针/引用，运行时通过虚函数表找到实际函数。
+
+Q10 虚函数表是什么？
+  每个含虚函数的类有一张函数地址表，对象里藏 vptr 指向它。
+  构造/析构函数里调虚函数不会多态，因为此时 vptr 还没指向子类表。
+
+Q11 为什么基类析构要 virtual？
+  库里存的是 Resource*，delete 时若不虚，只调 ~Resource()，
+  Book 的 string 成员不析构，内存泄漏。所以 Resource/Reader 都写了虚析构。
+
+Q12 vector 放对象和放指针的区别？
+  放对象有切片问题，且扩容要拷贝；放指针保留多态，但要手动 delete。
+  本项目资源和借阅人放指针（要多态），借阅记录放对象（没多态、不用释放）。
+
+Q13 基类和派生类能放同一个 vector 吗？
+  能，用基类指针（vector<Resource*>），更好的是 vector<unique_ptr<Resource>>。
+
+Q14 怎么同时保存基类和派生类对象？
+  不能二进制直接写（有 string、有 vptr）。每个子类写 serialize() 输出
+  "类型 + 字段"的一行；读时看类型字段，用工厂 createFromLine() new 出子类。
+
+Q15 你的罚款怎么算？
+  (今天 - 应还日期) 得到逾期天数，乘借阅人的 getFinePerDay()：
+  学生 0.2 元/天、教师 0.1 元/天；归还时写进记录。日期差用儒略日换算，
+  闰年自然处理。
+
+Q16 文件被手改坏会崩吗？
+  不会。逐行读，字段不够或数字解析失败就跳过该行；编号重复的丢弃。
+
+Q17 你的类需要写拷贝构造/赋值吗？
+  业务类成员都是 string/int，默认的够用。但 Library 持有裸指针，
+  拷贝会重复 delete，所以用 = delete 禁止拷贝。
+
+Q18 除了需求还加了什么？
+  逾期罚款按身份区分；同一人不能重复借同一资源；有书未还不能删资源/删人；
+  数据统计面板；首次运行自动生成示例数据。
+
+Q19 为什么源码用 GBK？
+  中文 Windows 控制台默认代码页 936，UTF-8 源码不加 /utf-8 会乱码。
+
+Q20 这个项目最难的部分？
+  文件读写与多态的配合：保存时要按类型写标签，读取时要按标签造子类，
+  还要保证编号重复、坏行不会把数据搞乱。
+
+【3】现场让你加功能（背下来能救场）
+------------------------------------------------------------
+① 再加一种资源（光盘）：
+   新建 CD.h/.cpp 继承 Resource，重写四个纯虚函数；
+   Resource.cpp 的 createFromLine 加一个分支；
+   main.cpp 添加菜单加一项。Library 完全不用动 —— 开闭原则。
+② 加续借：
+   Library 加 renew(readerId, resId)：找未还记录，逾期则拒绝，
+   dueDate 往后推 15 天，写回文件。
+③ 两个人同时借最后一本？
+   控制台单线程不存在并发；借之前检查 isAvailable()，成功后
+   availNum 立刻减一，第二个人就过不了。多线程才需要加锁。
+
+【4】三个容易翻车的点
+------------------------------------------------------------
+1) 别只说"继承为了复用代码"。要补：继承表达 is-a，滥用会增加耦合，
+   能组合就组合（合成复用原则）—— 指导书点名要考。
+2) 别把 Library 和 Resource 说成继承。它们是组合（图书馆拥有资源）。
+3) 虚析构、纯虚函数、基类指针这三个词要脱口而出，各配一句解释。
+
+【5】一句话收尾
+------------------------------------------------------------
+"实验一到六的成果都留在了这一个版本里：类、组合、继承、虚函数、
+vector、文件流最后合成了一个能跑的小系统。"

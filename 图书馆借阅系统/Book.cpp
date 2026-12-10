@@ -1,6 +1,6 @@
 #include "Book.h"
+#include "TextUtil.h"
 
-#include <iomanip>
 #include <sstream>
 
 Book::Book()
@@ -22,6 +22,7 @@ Book::Book(const std::string& id, const std::string& name, const std::string& is
     : Resource(id, name, isbn, totalNum),
       author(author), press(press), price(price), pages(pages)
 {
+    // 可借数量不能超过馆藏总量
     availNum = (availNum < 0) ? 0 : (availNum > totalNum ? totalNum : availNum);
 }
 
@@ -43,8 +44,7 @@ void Book::showInfo(std::ostream& os) const
 {
     os << "  [图书] 《" << name << "》  编号：" << id << "\n"
        << "      ISBN：" << code << "    作者：" << author << "\n"
-       << "      出版社：" << press << "    定价：" << std::fixed << std::setprecision(2)
-       << price << " 元    页数：" << pages << "\n"
+       << "      出版社：" << press << "    定价：" << money(price) << " 元    页数：" << pages << "\n"
        << "      馆藏 " << totalNum << " 本，可借 " << availNum << " 本，借期 " << getBorrowDays() << " 天\n";
 }
 
@@ -52,7 +52,7 @@ std::string Book::serialize() const
 {
     std::ostringstream oss;
     oss << getType() << SEP << id << SEP << name << SEP << code << SEP
-        << totalNum << SEP << availNum << SEP << author << SEP << press << SEP
-        << std::fixed << std::setprecision(2) << price << SEP << pages;
+        << totalNum << SEP << availNum << SEP
+        << author << SEP << press << SEP << money(price) << SEP << pages;
     return oss.str();
 }

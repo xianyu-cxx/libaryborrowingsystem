@@ -1,4 +1,5 @@
 #include "EResource.h"
+#include "TextUtil.h"
 
 #include <sstream>
 
